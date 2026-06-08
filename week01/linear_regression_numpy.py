@@ -48,6 +48,10 @@ def train(x_train, y_train, x_val, y_val, learning_rate, epochs):
     b = 0.0
     history = {"train_loss": [], "val_loss": []}
 
+    # 先记录初始化状态。此时模型还没有学习，epoch=0 才有明确含义。
+    history["train_loss"].append(mse_loss(x_train @ w + b, y_train))
+    history["val_loss"].append(mse_loss(x_val @ w + b, y_val))
+
     for _ in range(epochs):
         # 1. forward：用当前参数做预测。
         pred = x_train @ w + b
@@ -74,10 +78,11 @@ def train(x_train, y_train, x_val, y_val, learning_rate, epochs):
 def plot_results(x_train, y_train, x_val, y_val, w, b, history, output_dir):
     """保存两张图：loss 曲线和学到的直线。"""
     output_dir.mkdir(parents=True, exist_ok=True)
+    epochs = np.arange(len(history["train_loss"]))
 
     plt.figure(figsize=(8, 5))
-    plt.plot(history["train_loss"], label="train loss")
-    plt.plot(history["val_loss"], label="validation loss")
+    plt.plot(epochs, history["train_loss"], label="train loss")
+    plt.plot(epochs, history["val_loss"], label="validation loss")
     plt.xlabel("epoch")
     plt.ylabel("MSE loss")
     plt.title("Linear Regression Loss")

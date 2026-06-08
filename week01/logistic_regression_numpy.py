@@ -24,6 +24,7 @@ def make_classification_data(n_samples=400, seed=42):
 
     x = np.vstack([class_0, class_1])
     y = np.vstack([np.zeros((half, 1)), np.ones((n_samples - half, 1))])
+    # permutation 生成一个从 0 到 n_samples - 1 的随机打乱后的索引数组。
     indices = rng.permutation(n_samples)
     return x[indices], y[indices]
 
@@ -89,6 +90,15 @@ def train(x_train, y_train, x_val, y_val, learning_rate, epochs, reg):
         "val_acc": [],
     }
 
+    # 先记录初始化状态。此时 w=0, b=0，所有样本的概率都是 0.5。
+    # 因为 accuracy() 使用 probs >= 0.5 判为 1，所以初始预测全是类别 1。
+    train_loss, train_acc = evaluate(x_train, y_train, w, b, reg)
+    val_loss, val_acc = evaluate(x_val, y_val, w, b, reg)
+    history["train_loss"].append(train_loss)
+    history["val_loss"].append(val_loss)
+    history["train_acc"].append(train_acc)
+    history["val_acc"].append(val_acc)
+
     for _ in range(epochs):
         # 1. forward：logits 是线性输出，probs 是类别为 1 的概率。
         logits = x_train @ w + b
@@ -119,10 +129,11 @@ def train(x_train, y_train, x_val, y_val, learning_rate, epochs, reg):
 def plot_results(x_train, y_train, x_val, y_val, w, b, history, output_dir):
     """保存 loss 曲线、accuracy 曲线和二维决策边界。"""
     output_dir.mkdir(parents=True, exist_ok=True)
+    epochs = np.arange(len(history["train_loss"]))
 
     plt.figure(figsize=(8, 5))
-    plt.plot(history["train_loss"], label="train loss")
-    plt.plot(history["val_loss"], label="validation loss")
+    plt.plot(epochs, history["train_loss"], label="train loss")
+    plt.plot(epochs, history["val_loss"], label="validation loss")
     plt.xlabel("epoch")
     plt.ylabel("BCE loss")
     plt.title("Logistic Regression Loss")
@@ -132,8 +143,8 @@ def plot_results(x_train, y_train, x_val, y_val, w, b, history, output_dir):
     plt.close()
 
     plt.figure(figsize=(8, 5))
-    plt.plot(history["train_acc"], label="train accuracy")
-    plt.plot(history["val_acc"], label="validation accuracy")
+    plt.plot(epochs, history["train_acc"], label="train accuracy")
+    plt.plot(epochs, history["val_acc"], label="validation accuracy")
     plt.xlabel("epoch")
     plt.ylabel("accuracy")
     plt.title("Logistic Regression Accuracy")
